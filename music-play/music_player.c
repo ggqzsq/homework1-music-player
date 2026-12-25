@@ -1,19 +1,3 @@
-/*
- * 作业1：线性表 —— 模仿QQ音乐播放器
- *
- * 功能：
- *   1. 用单链表管理歌曲列表（增、删、查、改、显示、排序）
- *   2. 用链式队列管理播放队列（入队、出队、显示、清空、随机打乱）
- *   3. 用链式栈管理播放历史（入栈、出栈、显示、清空）
- *   4. 菜单驱动的控制台交互界面
- *
- * 编译（Windows + MinGW GCC，与作业文档一致）：
- *   gcc music_player.c -o music_player.exe -fexec-charset=GBK
- *
- * 编译（跨平台 / UTF-8 终端）：
- *   gcc -std=c11 -Wall -Wextra -Wpedantic -O2 music_player.c -o music_player
- */
-
 #include <errno.h>
 #include <limits.h>
 #include <stdio.h>
@@ -21,55 +5,42 @@
 #include <string.h>
 #include <time.h>
 
-/* ==================== 宏定义 ==================== */
-
 #define MAX_NAME_LEN 100
 #define MAX_ARTIST_LEN 100
 #define MAX_ALBUM_LEN 100
 
-/* ==================== 数据结构定义 ==================== */
-
-/* 歌曲信息结构体 */
 typedef struct {
-    char name[MAX_NAME_LEN];       /* 歌曲名称 */
-    char artist[MAX_ARTIST_LEN];   /* 歌手 */
-    char album[MAX_ALBUM_LEN];     /* 专辑 */
+    char name[MAX_NAME_LEN];
+    char artist[MAX_ARTIST_LEN];
+    char album[MAX_ALBUM_LEN];
 } Song;
 
-/* 链表节点（用于存储歌曲列表） */
 typedef struct ListNode {
-    Song song;              /* 存储歌曲信息 */
-    struct ListNode *next;  /* 指向下一个节点的指针 */
+    Song song;
+    struct ListNode *next;
 } ListNode;
 
-/* 队列节点（用于播放队列） */
 typedef struct QueueNode {
     Song song;
     struct QueueNode *next;
 } QueueNode;
 
-/* 队列结构 */
 typedef struct Queue {
-    QueueNode *front;  /* 队头指针 */
-    QueueNode *rear;   /* 队尾指针 */
-    int size;          /* 队列大小 */
+    QueueNode *front;
+    QueueNode *rear;
+    int size;
 } Queue;
 
-/* 栈节点（用于播放历史） */
 typedef struct StackNode {
     Song song;
     struct StackNode *next;
 } StackNode;
 
-/* 栈结构 */
 typedef struct Stack {
-    StackNode *top;  /* 栈顶指针 */
-    int size;        /* 栈大小 */
+    StackNode *top;
+    int size;
 } Stack;
 
-/* ==================== 输入辅助函数 ==================== */
-
-/* 去掉字符串末尾的换行符和回车符 */
 static void stripNewline(char *text) {
     size_t len = strlen(text);
 
@@ -78,10 +49,6 @@ static void stripNewline(char *text) {
     }
 }
 
-/*
- * 安全地读取一整行输入。
- * 返回值：1 读取成功；0 输入结束（EOF）或读取失败。
- */
 static int readLine(char *buffer, size_t size) {
     if (buffer == NULL || size == 0) {
         return 0;
@@ -92,11 +59,10 @@ static int readLine(char *buffer, size_t size) {
         return 0;
     }
 
-    /* 如果这一行超过缓冲区，丢弃剩余字符，避免影响下一次输入。 */
     if (strchr(buffer, '\n') == NULL) {
         int ch;
         while ((ch = getchar()) != '\n' && ch != EOF) {
-            /* 丢弃 */
+
         }
     }
 
@@ -104,17 +70,12 @@ static int readLine(char *buffer, size_t size) {
     return 1;
 }
 
-/* 显示提示并读取一行输入。 */
 static int promptLine(const char *prompt, char *buffer, size_t size) {
     fputs(prompt, stdout);
     fflush(stdout);
     return readLine(buffer, size);
 }
 
-/*
- * 读取一个整数。
- * 返回值：1 读取成功；0 输入结束（EOF）；-1 输入不是合法整数。
- */
 static int readInt(int *value) {
     char buffer[64];
     char *end = NULL;
@@ -141,7 +102,6 @@ static int readInt(int *value) {
     return 1;
 }
 
-/* 复制字符串，并保证目标字符串以 '\0' 结尾。 */
 static void copyText(char *destination, size_t destinationSize, const char *source) {
     if (destination == NULL || destinationSize == 0) {
         return;
@@ -156,16 +116,12 @@ static void copyText(char *destination, size_t destinationSize, const char *sour
     destination[destinationSize - 1] = '\0';
 }
 
-/* 打印一首歌曲的详细信息。 */
 static void printSongDetail(const Song *song) {
     printf("  名称：%s\n", song->name);
     printf("  歌手：%s\n", song->artist);
     printf("  专辑：%s\n", song->album);
 }
 
-/* ==================== 链表操作（歌曲列表管理） ==================== */
-
-/* 创建链表节点 */
 ListNode *createListNode(Song song) {
     ListNode *node = (ListNode *)malloc(sizeof(ListNode));
 
@@ -179,7 +135,6 @@ ListNode *createListNode(Song song) {
     return node;
 }
 
-/* 在链表末尾添加歌曲 */
 void addSongToList(ListNode **head, Song song) {
     ListNode *newNode;
 
@@ -198,22 +153,21 @@ void addSongToList(ListNode **head, Song song) {
     }
 
     if (*head == NULL) {
-        /* 如果链表为空，新节点成为头节点 */
+
         *head = newNode;
     } else {
-        /* 如果链表不为空，找到最后一个节点 */
+
         ListNode *current = *head;
         while (current->next != NULL) {
             current = current->next;
         }
-        /* 将新节点连接到链表末尾 */
+
         current->next = newNode;
     }
 
     printf("歌曲 \"%s\" 添加成功！\n", song.name);
 }
 
-/* 根据名称查找歌曲 */
 ListNode *findSongInList(ListNode *head, const char *name) {
     ListNode *current = head;
 
@@ -231,7 +185,6 @@ ListNode *findSongInList(ListNode *head, const char *name) {
     return NULL;
 }
 
-/* 根据名称删除歌曲。返回 1 表示删除成功，返回 0 表示删除失败。 */
 int deleteSongFromList(ListNode **head, const char *name) {
     ListNode *current;
     ListNode *previous = NULL;
@@ -247,7 +200,6 @@ int deleteSongFromList(ListNode **head, const char *name) {
 
     current = *head;
 
-    /* 查找要删除的节点，同时记录它的前驱节点。 */
     while (current != NULL && strcmp(current->song.name, name) != 0) {
         previous = current;
         current = current->next;
@@ -259,10 +211,10 @@ int deleteSongFromList(ListNode **head, const char *name) {
     }
 
     if (previous == NULL) {
-        /* 删除头节点 */
+
         *head = current->next;
     } else {
-        /* 删除中间节点或尾节点 */
+
         previous->next = current->next;
     }
 
@@ -271,7 +223,6 @@ int deleteSongFromList(ListNode **head, const char *name) {
     return 1;
 }
 
-/* 修改歌曲信息 */
 int modifySongInList(ListNode *head, const char *name) {
     ListNode *node = findSongInList(head, name);
     char input[MAX_NAME_LEN];
@@ -310,7 +261,6 @@ int modifySongInList(ListNode *head, const char *name) {
     return 1;
 }
 
-/* 显示所有歌曲 */
 void displayAllSongs(ListNode *head) {
     int index = 1;
     ListNode *current = head;
@@ -336,7 +286,6 @@ void displayAllSongs(ListNode *head) {
     printf("================================\n\n");
 }
 
-/* 按名称排序（冒泡排序，交换节点中的数据） */
 void sortSongsByName(ListNode **head) {
     ListNode *ptr1;
     ListNode *lptr = NULL;
@@ -366,7 +315,6 @@ void sortSongsByName(ListNode **head) {
     printf("歌曲列表已按名称排序！\n");
 }
 
-/* 获取链表长度 */
 int getListLength(ListNode *head) {
     int count = 0;
     ListNode *current = head;
@@ -379,7 +327,6 @@ int getListLength(ListNode *head) {
     return count;
 }
 
-/* 从歌曲列表中随机选择一首歌曲。返回 1 表示成功，返回 0 表示链表为空。 */
 int getRandomSong(ListNode *head, Song *song) {
     int length = getListLength(head);
     int target;
@@ -403,7 +350,6 @@ int getRandomSong(ListNode *head, Song *song) {
     return 1;
 }
 
-/* 释放整个歌曲链表 */
 void freeSongList(ListNode **head) {
     if (head == NULL) {
         return;
@@ -416,9 +362,6 @@ void freeSongList(ListNode **head) {
     }
 }
 
-/* ==================== 队列操作（播放队列管理） ==================== */
-
-/* 初始化队列 */
 void initQueue(Queue *queue) {
     if (queue == NULL) {
         return;
@@ -429,7 +372,6 @@ void initQueue(Queue *queue) {
     queue->size = 0;
 }
 
-/* 入队（添加歌曲到播放队列） */
 void enqueue(Queue *queue, Song song) {
     QueueNode *newNode;
 
@@ -447,10 +389,10 @@ void enqueue(Queue *queue, Song song) {
     newNode->next = NULL;
 
     if (queue->rear == NULL) {
-        /* 队列为空，新节点既是队头也是队尾 */
+
         queue->front = queue->rear = newNode;
     } else {
-        /* 队列不为空，将新节点连接到队尾 */
+
         queue->rear->next = newNode;
         queue->rear = newNode;
     }
@@ -459,7 +401,6 @@ void enqueue(Queue *queue, Song song) {
     printf("歌曲 \"%s\" 已添加到播放队列！\n", song.name);
 }
 
-/* 出队（播放下一首）。返回 1 表示出队成功，返回 0 表示队列为空。 */
 int dequeue(Queue *queue, Song *song) {
     QueueNode *temp;
 
@@ -476,7 +417,6 @@ int dequeue(Queue *queue, Song *song) {
     *song = temp->song;
     queue->front = queue->front->next;
 
-    /* 如果队列变空，rear 也要设为 NULL */
     if (queue->front == NULL) {
         queue->rear = NULL;
     }
@@ -486,7 +426,6 @@ int dequeue(Queue *queue, Song *song) {
     return 1;
 }
 
-/* 显示播放队列 */
 void displayQueue(Queue *queue) {
     int index = 1;
     QueueNode *current;
@@ -514,7 +453,6 @@ void displayQueue(Queue *queue) {
     printf("队列中共有 %d 首歌曲\n\n", queue->size);
 }
 
-/* 清空队列并释放所有节点 */
 void clearQueue(Queue *queue) {
     if (queue == NULL) {
         return;
@@ -530,7 +468,6 @@ void clearQueue(Queue *queue) {
     queue->size = 0;
 }
 
-/* 随机打乱播放队列（Fisher-Yates 洗牌算法） */
 void shuffleQueue(Queue *queue) {
     int size;
     int i;
@@ -553,14 +490,12 @@ void shuffleQueue(Queue *queue) {
         return;
     }
 
-    /* 将队列中的歌曲复制到数组 */
     current = queue->front;
     for (i = 0; i < size && current != NULL; i++) {
         songs[i] = current->song;
         current = current->next;
     }
 
-    /* Fisher-Yates 洗牌：从后往前，每个位置与前面的随机位置交换 */
     for (i = size - 1; i > 0; i--) {
         int j = rand() % (i + 1);
         Song temp = songs[i];
@@ -568,7 +503,6 @@ void shuffleQueue(Queue *queue) {
         songs[j] = temp;
     }
 
-    /* 把打乱后的歌曲写回原来的队列节点，不需要重新分配节点。 */
     current = queue->front;
     for (i = 0; i < size && current != NULL; i++) {
         current->song = songs[i];
@@ -579,9 +513,6 @@ void shuffleQueue(Queue *queue) {
     printf("播放队列已随机打乱！\n");
 }
 
-/* ==================== 栈操作（播放历史管理） ==================== */
-
-/* 初始化栈 */
 void initStack(Stack *stack) {
     if (stack == NULL) {
         return;
@@ -591,7 +522,6 @@ void initStack(Stack *stack) {
     stack->size = 0;
 }
 
-/* 入栈（记录播放历史） */
 void push(Stack *stack, Song song) {
     StackNode *newNode;
 
@@ -606,12 +536,11 @@ void push(Stack *stack, Song song) {
     }
 
     newNode->song = song;
-    newNode->next = stack->top;  /* 新节点指向原来的栈顶 */
-    stack->top = newNode;        /* 新节点成为新的栈顶 */
+    newNode->next = stack->top;
+    stack->top = newNode;
     stack->size++;
 }
 
-/* 出栈（取出最近播放的一首歌曲）。返回 1 表示成功，返回 0 表示栈为空。 */
 int pop(Stack *stack, Song *song) {
     StackNode *temp;
 
@@ -632,7 +561,6 @@ int pop(Stack *stack, Song *song) {
     return 1;
 }
 
-/* 显示播放历史（只遍历，不删除元素） */
 void displayStack(Stack *stack) {
     int index = 1;
     StackNode *current;
@@ -660,7 +588,6 @@ void displayStack(Stack *stack) {
     printf("历史记录中共有 %d 首歌曲\n\n", stack->size);
 }
 
-/* 清空栈并释放所有节点 */
 void clearStack(Stack *stack) {
     if (stack == NULL) {
         return;
@@ -675,9 +602,6 @@ void clearStack(Stack *stack) {
     stack->size = 0;
 }
 
-/* ==================== 辅助功能 ==================== */
-
-/* 输入歌曲信息 */
 Song inputSong(void) {
     Song song;
 
@@ -701,9 +625,6 @@ Song inputSong(void) {
     return song;
 }
 
-/* ==================== 菜单函数 ==================== */
-
-/* 主菜单 */
 void showMainMenu(void) {
     printf("\n========== 音乐播放器 ==========\n");
     printf("1. 歌曲管理\n");
@@ -717,7 +638,6 @@ void showMainMenu(void) {
     fflush(stdout);
 }
 
-/* 歌曲管理子菜单 */
 void showSongMenu(void) {
     printf("\n========== 歌曲管理 ==========\n");
     printf("1. 添加歌曲\n");
@@ -732,7 +652,6 @@ void showSongMenu(void) {
     fflush(stdout);
 }
 
-/* 播放队列管理子菜单 */
 void showQueueMenu(void) {
     printf("\n========== 播放队列管理 ==========\n");
     printf("1. 添加歌曲到播放队列\n");
@@ -745,12 +664,6 @@ void showQueueMenu(void) {
     fflush(stdout);
 }
 
-/* ==================== 菜单处理函数 ==================== */
-
-/*
- * 处理歌曲管理子菜单。
- * 返回值：1 返回主菜单；0 输入结束（需要退出程序）。
- */
 static int handleSongMenu(ListNode **songList) {
     int subChoice;
 
@@ -768,12 +681,12 @@ static int handleSongMenu(ListNode **songList) {
         }
 
         switch (subChoice) {
-        case 1: { /* 添加歌曲 */
+        case 1: {
             Song song = inputSong();
             addSongToList(songList, song);
             break;
         }
-        case 2: { /* 删除歌曲 */
+        case 2: {
             char name[MAX_NAME_LEN];
             printf("请输入要删除的歌曲名称：");
             if (!readLine(name, sizeof(name))) {
@@ -782,7 +695,7 @@ static int handleSongMenu(ListNode **songList) {
             deleteSongFromList(songList, name);
             break;
         }
-        case 3: { /* 修改歌曲 */
+        case 3: {
             char name[MAX_NAME_LEN];
             printf("请输入要修改的歌曲名称：");
             if (!readLine(name, sizeof(name))) {
@@ -791,7 +704,7 @@ static int handleSongMenu(ListNode **songList) {
             modifySongInList(*songList, name);
             break;
         }
-        case 4: { /* 查询歌曲 */
+        case 4: {
             char name[MAX_NAME_LEN];
             ListNode *found;
 
@@ -809,13 +722,13 @@ static int handleSongMenu(ListNode **songList) {
             }
             break;
         }
-        case 5: /* 显示所有歌曲 */
+        case 5:
             displayAllSongs(*songList);
             break;
-        case 6: /* 按名称排序 */
+        case 6:
             sortSongsByName(songList);
             break;
-        case 0: /* 返回主菜单 */
+        case 0:
             return 1;
         default:
             printf("无效的选择，请重新输入！\n");
@@ -824,10 +737,6 @@ static int handleSongMenu(ListNode **songList) {
     }
 }
 
-/*
- * 处理播放队列管理子菜单。
- * 返回值：1 返回主菜单；0 输入结束（需要退出程序）。
- */
 static int handleQueueMenu(Queue *playQueue, ListNode *songList) {
     int subChoice;
 
@@ -845,7 +754,7 @@ static int handleQueueMenu(Queue *playQueue, ListNode *songList) {
         }
 
         switch (subChoice) {
-        case 1: { /* 添加歌曲到播放队列 */
+        case 1: {
             char name[MAX_NAME_LEN];
             ListNode *found;
 
@@ -862,17 +771,17 @@ static int handleQueueMenu(Queue *playQueue, ListNode *songList) {
             }
             break;
         }
-        case 2: /* 显示播放队列 */
+        case 2:
             displayQueue(playQueue);
             break;
-        case 3: /* 清空播放队列 */
+        case 3:
             clearQueue(playQueue);
             printf("播放队列已清空！\n");
             break;
-        case 4: /* 随机打乱播放队列 */
+        case 4:
             shuffleQueue(playQueue);
             break;
-        case 0: /* 返回主菜单 */
+        case 0:
             return 1;
         default:
             printf("无效的选择，请重新输入！\n");
@@ -881,17 +790,15 @@ static int handleQueueMenu(Queue *playQueue, ListNode *songList) {
     }
 }
 
-/* ==================== 主程序 ==================== */
-
 int main(void) {
-    ListNode *songList = NULL; /* 歌曲列表（链表） */
-    Queue playQueue;           /* 播放队列 */
-    Stack playHistory;         /* 播放历史 */
+    ListNode *songList = NULL;
+    Queue playQueue;
+    Stack playHistory;
     int running = 1;
 
     initQueue(&playQueue);
     initStack(&playHistory);
-    srand((unsigned int)time(NULL)); /* 初始化随机数种子 */
+    srand((unsigned int)time(NULL));
 
     printf("欢迎使用音乐播放器！\n");
 
@@ -910,23 +817,23 @@ int main(void) {
         }
 
         switch (choice) {
-        case 1: /* 歌曲管理 */
+        case 1:
             if (!handleSongMenu(&songList)) {
                 running = 0;
             }
             break;
 
-        case 2: /* 播放队列管理 */
+        case 2:
             if (!handleQueueMenu(&playQueue, songList)) {
                 running = 0;
             }
             break;
 
-        case 3: /* 播放历史查看 */
+        case 3:
             displayStack(&playHistory);
             break;
 
-        case 4: { /* 播放歌曲（从队列中播放） */
+        case 4: {
             Song playedSong;
 
             if (dequeue(&playQueue, &playedSong)) {
@@ -938,7 +845,7 @@ int main(void) {
             break;
         }
 
-        case 5: { /* 随机播放（从歌曲列表中随机选择） */
+        case 5: {
             Song randomSong;
 
             if (getRandomSong(songList, &randomSong)) {
@@ -952,7 +859,7 @@ int main(void) {
             break;
         }
 
-        case 0: /* 退出程序 */
+        case 0:
             printf("感谢使用，再见！\n");
             running = 0;
             break;
@@ -963,7 +870,6 @@ int main(void) {
         }
     }
 
-    /* 统一释放所有动态分配的内存。 */
     freeSongList(&songList);
     clearQueue(&playQueue);
     clearStack(&playHistory);
