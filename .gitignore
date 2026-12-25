@@ -1,0 +1,16 @@
+# 编译产物
+*.exe
+*.o
+*.obj
+*.out
+
+# 测试时生成的临时文件
+tests/_build/
+tests/_tmp/
+
+# 编辑器/系统文件
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
